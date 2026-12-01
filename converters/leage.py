@@ -53,11 +53,7 @@ class LeageConverter(BaseConverter):
     def _process(self, input_files: list[Path]) -> ConversionResult:
         pdfs = sorted(f for f in input_files if f.suffix.lower() == ".pdf")
 
-        sku_map = {
-            str(product.get("品號", "")).strip(): product
-            for product in self._product_map.values()
-            if str(product.get("品號", "")).strip()
-        }
+        sku_map = self._sku_map
 
         orders: list[dict]      = []
         errors: list[RowError]  = []

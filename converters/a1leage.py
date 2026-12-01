@@ -78,10 +78,7 @@ class A1LeageConverter(BaseConverter):
         all_rows = [r for r in ws_in.iter_rows(values_only=True)
                     if any(v is not None for v in r)]
         cm = {str(v).strip(): i for i, v in enumerate(all_rows[0]) if v is not None}
-        sku_map = {
-            v.get("品號", "").strip(): v for v in self._product_map.values()
-            if v.get("品號", "").strip()
-        }
+        sku_map = self._sku_map
 
         date_obj = datetime.today()
         order_date = date_obj.strftime("%Y%m%d")

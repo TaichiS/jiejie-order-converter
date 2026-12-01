@@ -5,12 +5,16 @@ ProductRepository：封裝所有品號查詢邏輯。
 """
 from __future__ import annotations
 
+import csv
 import re
+from functools import lru_cache
+from pathlib import Path
 
 from app.models import UnifiedProduct
 
 _CODE_RE      = re.compile(r'^(\d+[A-Z]?-[A-Z]?\d+)')
 _BARE_CODE_RE = re.compile(r'^([A-Z]\d+)')
+_SKU_ALIAS_PATH = Path(__file__).resolve().parents[2] / "品號轉換對照.csv"
 
 
 # CSV 通路名稱 → converter source_type 的對應
@@ -60,6 +64,10 @@ class ProductRepository:
 
         for up in rows:
             row = _to_dict(up)
+            output_sku = self.output_sku(up.sku, up.channel)
+            if output_sku != up.sku:
+                row["原品號"] = up.sku
+                row["品號"] = output_sku
             product_map[up.name] = row
             codes: list[str] = []
             m = _CODE_RE.match(up.name)
@@ -99,7 +107,14 @@ class ProductRepository:
             )
             .all()
         )
-        return {up.barcode: up.sku for up in rows}
+        return {
+            up.barcode: self.output_sku(up.sku, up.channel)
+            for up in rows
+        }
+
+    def output_sku(self, sku: str, channel: str) -> str:
+        """將通路仍在使用的舊品號轉成鼎新匯入用新品號。"""
+        return _load_sku_aliases().get((channel.strip(), sku.strip()), sku.strip())
 
     def get_price(self, sku: str, source_type: str) -> float:
         """回傳指定通路的品號單價，找不到回傳 0.0。"""
@@ -127,7 +142,30 @@ class ProductRepository:
             .filter_by(sku=sku, channel=channel)
             .first()
         )
-        return _to_dict(up) if up else None
+        if not up:
+            return None
+        row = _to_dict(up)
+        output_sku = self.output_sku(up.sku, up.channel)
+        if output_sku != up.sku:
+            row["原品號"] = up.sku
+            row["品號"] = output_sku
+        return row
+
+
+@lru_cache(maxsize=1)
+def _load_sku_aliases() -> dict[tuple[str, str], str]:
+    """讀取「通路 + 舊品號 → 鼎新新品號」對照。檔案不存在時維持舊行為。"""
+    aliases: dict[tuple[str, str], str] = {}
+    if not _SKU_ALIAS_PATH.exists():
+        return aliases
+    with _SKU_ALIAS_PATH.open(newline="", encoding="utf-8-sig") as handle:
+        for row in csv.DictReader(handle):
+            channel = (row.get("通路") or "").strip()
+            old_sku = (row.get("舊品號") or "").strip()
+            new_sku = (row.get("新品號") or "").strip()
+            if channel and old_sku and new_sku:
+                aliases[(channel, old_sku)] = new_sku
+    return aliases
 
 
 def _to_dict(up: UnifiedProduct) -> dict:

@@ -114,11 +114,7 @@ class JJOfficialConverter(BaseConverter):
         cm = {str(v).strip(): i for i, v in enumerate(all_rows[0]) if v is not None}
 
         # 品號索引（品號 → product dict）
-        sku_map = {
-            v.get("品號", "").strip(): v
-            for v in self._product_map.values()
-            if v.get("品號", "").strip()
-        }
+        sku_map = self._sku_map
 
         # 取訂單日期（從第一筆發票開立日期）
         date_col   = cm.get("發票開立日期")
@@ -307,7 +303,7 @@ class JJOfficialConverter(BaseConverter):
                 "rcv_phone":    rcv_phone,
                 "invoice":      invoice,
                 "invoice_date": invoice_date,
-                "sku":          sku,
+                "sku":          product.get("品號", sku) if product else sku,
                 "name":         prod_name,
                 "qty":          output_qty,
                 "price":        unit_price,

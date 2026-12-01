@@ -90,11 +90,7 @@ class TuanmaConverter(BaseConverter):
 
     def _process(self, input_files: list[Path]) -> ConversionResult:
         # 建立 SKU 直查表（品號 → row_dict）
-        sku_map: dict[str, dict] = {}
-        for row in self._product_map.values():
-            sku = row.get("品號", "")
-            if sku and sku not in sku_map:
-                sku_map[sku] = row
+        sku_map = self._sku_map
 
         xlsx_files    = [f for f in input_files if f.suffix.lower() in (".xlsx", ".xls")]
         total_success = 0

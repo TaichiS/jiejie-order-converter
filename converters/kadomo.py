@@ -50,7 +50,7 @@ class KadomoConverter(BaseConverter):
         self._barcode_map = self.repository.load_barcodes("kadomo")
         from app.models import ChannelPrice
         self._price_map = {
-            cp.sku: float(cp.price)
+            self.repository.output_sku(cp.sku, "卡多摩"): float(cp.price)
             for cp in ChannelPrice.query.filter_by(channel="kadomo").all()
         }
         # 通路資料：以倉別編號精確查找
