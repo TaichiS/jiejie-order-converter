@@ -238,7 +238,10 @@ class JJOfficialConverter(BaseConverter):
 
             # 品號正規化：CODE_MAP → 去除零補位（2-01→2-1）→ 直接查 sku_map
             sku = CODE_MAP.get(raw_sku) or _depad_code(raw_sku, self._code_map) or raw_sku
-            product = sku_map.get(sku)
+            # 官網仍送舊組合品號時，查找接受舊碼；即使品號資料沒有該活動組合，
+            # F 系列直接通過時也必須輸出成鼎新新品號。
+            output_sku = self.repository.output_sku(sku, "寶寶粥官網")
+            product = sku_map.get(sku) or sku_map.get(output_sku)
 
             # 數量倍率：名稱含「N包」或「贈AXX*N份」時乘上 N
             item_name_for_qty = str(cell("商品名稱") or "").strip()
@@ -303,7 +306,7 @@ class JJOfficialConverter(BaseConverter):
                 "rcv_phone":    rcv_phone,
                 "invoice":      invoice,
                 "invoice_date": invoice_date,
-                "sku":          product.get("品號", sku) if product else sku,
+                "sku":          product.get("品號", output_sku) if product else output_sku,
                 "name":         prod_name,
                 "qty":          output_qty,
                 "price":        unit_price,
