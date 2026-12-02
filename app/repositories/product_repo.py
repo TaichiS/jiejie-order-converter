@@ -15,6 +15,14 @@ from app.models import UnifiedProduct
 _CODE_RE      = re.compile(r'^(\d+[A-Z]?-[A-Z]?\d+)')
 _BARE_CODE_RE = re.compile(r'^([A-Z]\d+)')
 _SKU_ALIAS_PATH = Path(__file__).resolve().parents[2] / "品號轉換對照.csv"
+_GLOBAL_OUTPUT_SKU_ALIASES = {
+    "F59900001": "Z000001",
+    "F59900002": "Z000002",
+    "F59900003": "Z000003",
+    "E52990004": "E99000010",
+    "E52810039": "E99000011",
+    "E52990008": "E99000012",
+}
 
 
 # CSV 通路名稱 → converter source_type 的對應
@@ -114,7 +122,11 @@ class ProductRepository:
 
     def output_sku(self, sku: str, channel: str) -> str:
         """將通路仍在使用的舊品號轉成鼎新匯入用新品號。"""
-        return _load_sku_aliases().get((channel.strip(), sku.strip()), sku.strip())
+        clean_sku = sku.strip()
+        return _GLOBAL_OUTPUT_SKU_ALIASES.get(
+            clean_sku,
+            _load_sku_aliases().get((channel.strip(), clean_sku), clean_sku),
+        )
 
     def get_price(self, sku: str, source_type: str) -> float:
         """回傳指定通路的品號單價，找不到回傳 0.0。"""

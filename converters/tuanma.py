@@ -10,7 +10,7 @@ converters/tuanma.py
 - 電話：去除 +886 國碼，補回 0 前綴，截至 10 碼
 - 品號查找：SKU 直查 → 品名查找
 - 數量 × 包數；價格 ÷ 包數
-- 運費 > 0 → 補 F59900001 運費列；附加費 > 0 → 補 F59900003 附加費列
+- 運費 > 0 → 依配送補 Z000001 黑貓運費／Z000002 全家運費；附加費 > 0 → 補 Z000003 付款手續費
 """
 from __future__ import annotations
 
@@ -248,13 +248,15 @@ class TuanmaConverter(BaseConverter):
             for info in order_extras.values():
                 oid, rcv, addr, phone, inv, note, fjsh_val = info["base"]
                 if info["freight"] > 0:
+                    freight_sku = "Z000002" if fjsh_val else "Z000001"
+                    freight_name = "全家運費" if fjsh_val else "黑貓運費"
                     fr = (oid, rcv, addr, phone, inv,
-                          "F59900001", "運費", 1, info["freight"],
+                          freight_sku, freight_name, 1, info["freight"],
                           0, 0, 0, 0, note, fjsh_val, "")
                     (jj_rows if fjsh_val else heikao_rows).append(fr)
                 if info["extra"] > 0:
                     ex = (oid, rcv, addr, phone, inv,
-                          "F59900003", "附加費", 1, info["extra"],
+                          "Z000003", "付款手續費", 1, info["extra"],
                           0, 0, 0, 0, note, fjsh_val, "")
                     (jj_rows if fjsh_val else heikao_rows).append(ex)
 

@@ -14,14 +14,14 @@ from openpyxl import Workbook
 from app.utils import output_path
 from converters.base import BaseConverter, ConversionResult, RowError
 
-COD_FEE_SKU = "F59900003"
+COD_FEE_SKU = "Z000003"
 COD_FEE_PRICE = 30
-FREIGHT_SKU = "F59900001"
-FREIGHT_NAME = "運費"
+BLACKCAT_FREIGHT_SKU = "Z000001"
+FAMILY_FREIGHT_SKU = "Z000002"
 
 # 樂齡官網前台活動貨號 → 鼎新品號
 SKU_ALIASES = {
-    "N1HF00003340999": "E52990008",
+    "N1HF00003340999": "E99000012",
 }
 
 BLACKCAT_SENDER = {
@@ -203,11 +203,13 @@ class A1LeageConverter(BaseConverter):
             xlsx_rows.extend(order["rows"])
             first = order["rows"][0]
             if order["freight"] > 0:
+                freight_sku = FAMILY_FREIGHT_SKU if order["is_family"] else BLACKCAT_FREIGHT_SKU
+                freight_name = "全家運費" if order["is_family"] else "黑貓運費"
                 xlsx_rows.append({
                     "order_id": order_id, "rcv_name": order["rcv_name"],
                     "address": order["address"], "rcv_phone": order["rcv_phone"],
-                    "invoice_no": first["invoice_no"], "sku": FREIGHT_SKU,
-                    "name": FREIGHT_NAME, "qty": 1, "price": order["freight"],
+                    "invoice_no": first["invoice_no"], "sku": freight_sku,
+                    "name": freight_name, "qty": 1, "price": order["freight"],
                     "discount_offer": 0, "discount_amount": 0, "points": 0,
                     "note": None, "invoice_date": invoice_date,
                 })
@@ -216,7 +218,7 @@ class A1LeageConverter(BaseConverter):
                     "order_id": order_id, "rcv_name": order["rcv_name"],
                     "address": order["address"], "rcv_phone": order["rcv_phone"],
                     "invoice_no": first["invoice_no"], "sku": COD_FEE_SKU,
-                    "name": "黑貓貨到付款手續費", "qty": 1, "price": COD_FEE_PRICE,
+                    "name": "付款手續費", "qty": 1, "price": COD_FEE_PRICE,
                     "discount_offer": 0, "discount_amount": 0, "points": 0,
                     "note": None, "invoice_date": invoice_date,
                 })

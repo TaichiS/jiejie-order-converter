@@ -17,10 +17,10 @@ from openpyxl import Workbook
 from converters.base import BaseConverter, ConversionResult, RowError
 from app.utils import output_path
 
-FREIGHT_SKU  = "F59900001"
-FREIGHT_NAME = "運費"
-EXTRA_SKU    = "F59900003"
-EXTRA_NAME   = "附加費"
+BLACKCAT_FREIGHT_SKU = "Z000001"
+FAMILY_FREIGHT_SKU   = "Z000002"
+EXTRA_SKU            = "Z000003"
+EXTRA_NAME           = "付款手續費"
 
 SENDER = {
     "name":    "濬詮股份有限公司",
@@ -352,6 +352,8 @@ class JJOfficialConverter(BaseConverter):
 
             # 運費列附在訂單最後
             if o["freight"] > 0:
+                freight_sku = FAMILY_FREIGHT_SKU if o["is_family"] else BLACKCAT_FREIGHT_SKU
+                freight_name = "全家運費" if o["is_family"] else "黑貓運費"
                 item_rows.append({
                     "order_id":     order_id,
                     "rcv_name":     o["rcv_name"],
@@ -359,8 +361,8 @@ class JJOfficialConverter(BaseConverter):
                     "rcv_phone":    o["rcv_phone"],
                     "invoice":      o["invoice"],
                     "invoice_date": o.get("invoice_date"),
-                    "sku":          FREIGHT_SKU,
-                    "name":         FREIGHT_NAME,
+                    "sku":          freight_sku,
+                    "name":         freight_name,
                     "qty":          1,
                     "price":        int(o["freight"]),
                     "discount":     0,
@@ -398,7 +400,7 @@ class JJOfficialConverter(BaseConverter):
                     r["invoice"],
                     r["sku"], r["name"], r["qty"], r["price"],
                     0, total_discount if is_first_row else 0, 0,
-                    combined_note if r["sku"] != FREIGHT_SKU else None,
+                    combined_note if r["sku"] not in {BLACKCAT_FREIGHT_SKU, FAMILY_FREIGHT_SKU} else None,
                     r["ship_no"], None,
                     r.get("invoice_date"),
                 ]
