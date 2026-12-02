@@ -68,12 +68,12 @@ class LicaiConverter(BaseConverter):
         # 從 unified_products 麗采通路取得最新包數價格與包數
         licai_products = UnifiedProduct.query.filter_by(channel="麗采").all()
         self._price_map = {
-            self.repository.output_sku(up.sku, up.channel): float(up.pack_price)
+            up.sku: float(up.pack_price)
             for up in licai_products
             if up.pack_price is not None
         }
         self._pack_map = {
-            self.repository.output_sku(up.sku, up.channel): int(up.pack_size)
+            up.sku: int(up.pack_size)
             for up in licai_products
             if up.pack_size is not None and up.pack_size > 0
         }

@@ -108,12 +108,6 @@ class BaseConverter(ABC):
             for p in self._product_map.values()
             if p.get("品號")
         }
-        # 官網／平台仍可能送舊品號；查找接受舊碼與新碼，但 row 內「品號」
-        # 永遠是鼎新匯入用新品號，因此輸出不會再帶舊碼。
-        for product in self._product_map.values():
-            old_sku = str(product.get("原品號", "")).strip()
-            if old_sku:
-                self._sku_map[old_sku] = product
 
     def _lookup_by_name(self, query: str,
                         scope: str | None = None,

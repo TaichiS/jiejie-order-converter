@@ -17,10 +17,10 @@ from openpyxl import Workbook
 from converters.base import BaseConverter, ConversionResult, RowError
 from app.utils import output_path
 
-BLACKCAT_FREIGHT_SKU = "Z000001"
-FAMILY_FREIGHT_SKU   = "Z000002"
-EXTRA_SKU            = "Z000003"
-EXTRA_NAME           = "付款手續費"
+FREIGHT_SKU  = "F59900001"
+FREIGHT_NAME = "運費"
+EXTRA_SKU    = "F59900003"
+EXTRA_NAME   = "附加費"
 
 SENDER = {
     "name":    "濬詮股份有限公司",
@@ -114,7 +114,11 @@ class JJOfficialConverter(BaseConverter):
         cm = {str(v).strip(): i for i, v in enumerate(all_rows[0]) if v is not None}
 
         # 品號索引（品號 → product dict）
-        sku_map = self._sku_map
+        sku_map = {
+            v.get("品號", "").strip(): v
+            for v in self._product_map.values()
+            if v.get("品號", "").strip()
+        }
 
         # 取訂單日期（從第一筆發票開立日期）
         date_col   = cm.get("發票開立日期")
@@ -238,10 +242,7 @@ class JJOfficialConverter(BaseConverter):
 
             # 品號正規化：CODE_MAP → 去除零補位（2-01→2-1）→ 直接查 sku_map
             sku = CODE_MAP.get(raw_sku) or _depad_code(raw_sku, self._code_map) or raw_sku
-            # 官網仍送舊組合品號時，查找接受舊碼；即使品號資料沒有該活動組合，
-            # F 系列直接通過時也必須輸出成鼎新新品號。
-            output_sku = self.repository.output_sku(sku, "寶寶粥官網")
-            product = sku_map.get(sku) or sku_map.get(output_sku)
+            product = sku_map.get(sku)
 
             # 數量倍率：名稱含「N包」或「贈AXX*N份」時乘上 N
             item_name_for_qty = str(cell("商品名稱") or "").strip()
@@ -306,7 +307,7 @@ class JJOfficialConverter(BaseConverter):
                 "rcv_phone":    rcv_phone,
                 "invoice":      invoice,
                 "invoice_date": invoice_date,
-                "sku":          product.get("品號", output_sku) if product else output_sku,
+                "sku":          sku,
                 "name":         prod_name,
                 "qty":          output_qty,
                 "price":        unit_price,
@@ -352,8 +353,6 @@ class JJOfficialConverter(BaseConverter):
 
             # 運費列附在訂單最後
             if o["freight"] > 0:
-                freight_sku = FAMILY_FREIGHT_SKU if o["is_family"] else BLACKCAT_FREIGHT_SKU
-                freight_name = "全家運費" if o["is_family"] else "黑貓運費"
                 item_rows.append({
                     "order_id":     order_id,
                     "rcv_name":     o["rcv_name"],
@@ -361,8 +360,8 @@ class JJOfficialConverter(BaseConverter):
                     "rcv_phone":    o["rcv_phone"],
                     "invoice":      o["invoice"],
                     "invoice_date": o.get("invoice_date"),
-                    "sku":          freight_sku,
-                    "name":         freight_name,
+                    "sku":          FREIGHT_SKU,
+                    "name":         FREIGHT_NAME,
                     "qty":          1,
                     "price":        int(o["freight"]),
                     "discount":     0,
@@ -400,7 +399,7 @@ class JJOfficialConverter(BaseConverter):
                     r["invoice"],
                     r["sku"], r["name"], r["qty"], r["price"],
                     0, total_discount if is_first_row else 0, 0,
-                    combined_note if r["sku"] not in {BLACKCAT_FREIGHT_SKU, FAMILY_FREIGHT_SKU} else None,
+                    combined_note if r["sku"] != FREIGHT_SKU else None,
                     r["ship_no"], None,
                     r.get("invoice_date"),
                 ]

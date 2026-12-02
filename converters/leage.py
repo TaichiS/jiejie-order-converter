@@ -34,7 +34,7 @@ SUPPLIER_SKU_ALIASES = {
     "N1HF00003350000": "F30100064",
     "N1HF00003360000": "F30100065",
     "N1HF00003370000": "F30100066",
-    "N1HF00003340999": "E99000012",
+    "N1HF00003340999": "E52990008",
 }
 
 
@@ -53,7 +53,11 @@ class LeageConverter(BaseConverter):
     def _process(self, input_files: list[Path]) -> ConversionResult:
         pdfs = sorted(f for f in input_files if f.suffix.lower() == ".pdf")
 
-        sku_map = self._sku_map
+        sku_map = {
+            str(product.get("品號", "")).strip(): product
+            for product in self._product_map.values()
+            if str(product.get("品號", "")).strip()
+        }
 
         orders: list[dict]      = []
         errors: list[RowError]  = []

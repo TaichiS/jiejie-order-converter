@@ -10,7 +10,7 @@ converters/tuanma.py
 - 電話：去除 +886 國碼，補回 0 前綴，截至 10 碼
 - 品號查找：SKU 直查 → 品名查找
 - 數量 × 包數；價格 ÷ 包數
-- 運費 > 0 → 依配送補 Z000001 黑貓運費／Z000002 全家運費；附加費 > 0 → 補 Z000003 付款手續費
+- 運費 > 0 → 補 F59900001 運費列；附加費 > 0 → 補 F59900003 附加費列
 """
 from __future__ import annotations
 
@@ -90,7 +90,11 @@ class TuanmaConverter(BaseConverter):
 
     def _process(self, input_files: list[Path]) -> ConversionResult:
         # 建立 SKU 直查表（品號 → row_dict）
-        sku_map = self._sku_map
+        sku_map: dict[str, dict] = {}
+        for row in self._product_map.values():
+            sku = row.get("品號", "")
+            if sku and sku not in sku_map:
+                sku_map[sku] = row
 
         xlsx_files    = [f for f in input_files if f.suffix.lower() in (".xlsx", ".xls")]
         total_success = 0
@@ -248,15 +252,13 @@ class TuanmaConverter(BaseConverter):
             for info in order_extras.values():
                 oid, rcv, addr, phone, inv, note, fjsh_val = info["base"]
                 if info["freight"] > 0:
-                    freight_sku = "Z000002" if fjsh_val else "Z000001"
-                    freight_name = "全家運費" if fjsh_val else "黑貓運費"
                     fr = (oid, rcv, addr, phone, inv,
-                          freight_sku, freight_name, 1, info["freight"],
+                          "F59900001", "運費", 1, info["freight"],
                           0, 0, 0, 0, note, fjsh_val, "")
                     (jj_rows if fjsh_val else heikao_rows).append(fr)
                 if info["extra"] > 0:
                     ex = (oid, rcv, addr, phone, inv,
-                          "Z000003", "付款手續費", 1, info["extra"],
+                          "F59900003", "附加費", 1, info["extra"],
                           0, 0, 0, 0, note, fjsh_val, "")
                     (jj_rows if fjsh_val else heikao_rows).append(ex)
 

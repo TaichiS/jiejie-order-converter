@@ -43,7 +43,6 @@ class ChochoConverter(BaseConverter):
         rows = UnifiedProduct.query.filter_by(channel="chocho通路").all()
         self._sku_map = {
             r.sku: {
-                "output_sku": self.repository.output_sku(r.sku, r.channel),
                 "pack_size": r.pack_size or 1,
                 "pack_price": float(r.pack_price) if r.pack_price is not None else 0.0,
             }
@@ -129,7 +128,7 @@ class ChochoConverter(BaseConverter):
                     row.get("收件人", "").strip(),
                     row.get("地址", "").strip(),
                     row.get("電話", "").strip(),
-                    info.get("output_sku", sku),
+                    sku,
                     name,
                     out_qty,
                     out_price,

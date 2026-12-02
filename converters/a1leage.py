@@ -14,21 +14,19 @@ from openpyxl import Workbook
 from app.utils import output_path
 from converters.base import BaseConverter, ConversionResult, RowError
 
-COD_FEE_SKU = "Z000003"
+COD_FEE_SKU = "F59900003"
 COD_FEE_PRICE = 30
-BLACKCAT_FREIGHT_SKU = "Z000001"
-FAMILY_FREIGHT_SKU = "Z000002"
+FREIGHT_SKU = "F59900001"
+FREIGHT_NAME = "運費"
 
 # 樂齡官網前台活動貨號 → 鼎新品號
 SKU_ALIASES = {
-    "N1HF00003340999": "E99000012",
+    "N1HF00003340999": "E52990008",
 }
 
-# 已確認鼎新品號、尚未在本機品項主檔建立價格及包裝的商品。
-# 僅接受指定品號；價格和數量照官網原單，不自動展開包數。
+# 已確認的官網貨號；沒有主檔包裝或價格時照原單，並保留舊品號。
 ORDER_PRICED_PRODUCTS = {
-    "E01120023": "高蛋白高鈣四神燉軟骨湯",
-    "E01120024": "維生素D膠原蟲草萃雞湯",
+    "E51010023": "【郭老師】高蛋白養生系列｜膠原蟲草萃雞湯250g",
 }
 
 BLACKCAT_SENDER = {
@@ -88,7 +86,10 @@ class A1LeageConverter(BaseConverter):
                     if any(v is not None for v in r)]
         wb_in.close()
         cm = {str(v).strip(): i for i, v in enumerate(all_rows[0]) if v is not None}
-        sku_map = self._sku_map
+        sku_map = {
+            v.get("品號", "").strip(): v for v in self._product_map.values()
+            if v.get("品號", "").strip()
+        }
 
         date_obj = datetime.today()
         order_date = date_obj.strftime("%Y%m%d")
@@ -115,11 +116,8 @@ class A1LeageConverter(BaseConverter):
 
             lookup_sku = SKU_ALIASES.get(raw_sku, raw_sku)
             product = sku_map.get(lookup_sku)
-            if not product:
-                output_sku = self.repository.output_sku(lookup_sku, "樂齡官網")
-                name = ORDER_PRICED_PRODUCTS.get(output_sku)
-                if name:
-                    product = sku_map.get(output_sku) or {"品號": output_sku, "品名": name}
+            if not product and lookup_sku in ORDER_PRICED_PRODUCTS:
+                product = {"品號": lookup_sku, "品名": ORDER_PRICED_PRODUCTS[lookup_sku]}
             if not product:
                 errors.append(RowError(
                     row_idx, "商品貨號", raw_sku,
@@ -218,13 +216,11 @@ class A1LeageConverter(BaseConverter):
             xlsx_rows.extend(order["rows"])
             first = order["rows"][0]
             if order["freight"] > 0:
-                freight_sku = FAMILY_FREIGHT_SKU if order["is_family"] else BLACKCAT_FREIGHT_SKU
-                freight_name = "全家運費" if order["is_family"] else "黑貓運費"
                 xlsx_rows.append({
                     "order_id": order_id, "rcv_name": order["rcv_name"],
                     "address": order["address"], "rcv_phone": order["rcv_phone"],
-                    "invoice_no": first["invoice_no"], "sku": freight_sku,
-                    "name": freight_name, "qty": 1, "price": order["freight"],
+                    "invoice_no": first["invoice_no"], "sku": FREIGHT_SKU,
+                    "name": FREIGHT_NAME, "qty": 1, "price": order["freight"],
                     "discount_offer": 0, "discount_amount": 0, "points": 0,
                     "note": None, "invoice_date": invoice_date,
                 })
@@ -233,7 +229,7 @@ class A1LeageConverter(BaseConverter):
                     "order_id": order_id, "rcv_name": order["rcv_name"],
                     "address": order["address"], "rcv_phone": order["rcv_phone"],
                     "invoice_no": first["invoice_no"], "sku": COD_FEE_SKU,
-                    "name": "付款手續費", "qty": 1, "price": COD_FEE_PRICE,
+                    "name": "黑貓貨到付款手續費", "qty": 1, "price": COD_FEE_PRICE,
                     "discount_offer": 0, "discount_amount": 0, "points": 0,
                     "note": None, "invoice_date": invoice_date,
                 })
