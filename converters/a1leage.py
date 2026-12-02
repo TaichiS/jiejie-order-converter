@@ -24,6 +24,13 @@ SKU_ALIASES = {
     "N1HF00003340999": "E99000012",
 }
 
+# 已確認鼎新品號、尚未在本機品項主檔建立價格及包裝的商品。
+# 僅接受指定品號；價格和數量照官網原單，不自動展開包數。
+ORDER_PRICED_PRODUCTS = {
+    "E01120023": "高蛋白高鈣四神燉軟骨湯",
+    "E01120024": "維生素D膠原蟲草萃雞湯",
+}
+
 BLACKCAT_SENDER = {
     "name": "賦寶股份有限公司", "tel": "05-5870993",
     "mobile": "0909-870-993", "address": "雲林縣莿桐鄉大美村溪美22-3號1樓",
@@ -60,7 +67,9 @@ class A1LeageConverter(BaseConverter):
             return [RowError(0, "file", "", "找不到 .xlsx 訂單檔")]
         try:
             wb = openpyxl.load_workbook(files[0], read_only=True, data_only=True)
-            if "Sales" not in wb.sheetnames:
+            has_sales = "Sales" in wb.sheetnames
+            wb.close()
+            if not has_sales:
                 return [RowError(
                     0, "sheet", files[0].name,
                     "工作表 'Sales' 不存在，請上傳與前台相同格式的訂單檔",
@@ -77,6 +86,7 @@ class A1LeageConverter(BaseConverter):
         ws_in = wb_in["Sales"]
         all_rows = [r for r in ws_in.iter_rows(values_only=True)
                     if any(v is not None for v in r)]
+        wb_in.close()
         cm = {str(v).strip(): i for i, v in enumerate(all_rows[0]) if v is not None}
         sku_map = self._sku_map
 
@@ -105,6 +115,11 @@ class A1LeageConverter(BaseConverter):
 
             lookup_sku = SKU_ALIASES.get(raw_sku, raw_sku)
             product = sku_map.get(lookup_sku)
+            if not product:
+                output_sku = self.repository.output_sku(lookup_sku, "樂齡官網")
+                name = ORDER_PRICED_PRODUCTS.get(output_sku)
+                if name:
+                    product = sku_map.get(output_sku) or {"品號": output_sku, "品名": name}
             if not product:
                 errors.append(RowError(
                     row_idx, "商品貨號", raw_sku,
