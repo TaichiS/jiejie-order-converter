@@ -7,6 +7,7 @@ converters/jjofficial.py
 from __future__ import annotations
 
 import csv
+import json
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -16,6 +17,8 @@ from openpyxl import Workbook
 
 from converters.base import BaseConverter, ConversionResult, RowError
 from app.utils import output_path
+
+LEGACY_SKUS = json.loads(Path(__file__).with_name("legacy_skus.json").read_text(encoding="utf-8"))
 
 FREIGHT_SKU  = "F59900001"
 FREIGHT_NAME = "運費"
@@ -208,6 +211,7 @@ class JJOfficialConverter(BaseConverter):
 
             # 品號正規化：CODE_MAP → 去除零補位（2-01→2-1）→ 直接查 sku_map
             sku = CODE_MAP.get(raw_sku) or _depad_code(raw_sku, self._code_map) or raw_sku
+            sku = LEGACY_SKUS.get(sku, sku) if sku not in sku_map else sku
             product = sku_map.get(sku)
 
             # 數量倍率：名稱含「N包」或「贈AXX*N份」時乘上 N
