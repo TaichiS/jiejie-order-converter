@@ -25,5 +25,13 @@ def create_app() -> Flask:
 
     with app.app_context():
         db.create_all()
+        from app.models import UnifiedProduct
+        if not UnifiedProduct.query.filter_by(channel="寶寶粥官網", sku="E51010023").first():
+            db.session.add(UnifiedProduct(
+                channel="寶寶粥官網", sku="E51010023",
+                name="【郭老師】高蛋白養生系列｜膠原蟲草萃雞湯250g",
+                quantity=1, pack_size=1, unit_price=320, pack_price=320, checkout_price=320,
+            ))
+            db.session.commit()
 
     return app
