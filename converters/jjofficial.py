@@ -6,6 +6,8 @@ converters/jjofficial.py
 """
 from __future__ import annotations
 
+from app.erp_export import export_row, freight_sku
+
 import csv
 import re
 from datetime import datetime, timedelta
@@ -397,7 +399,8 @@ class JJOfficialConverter(BaseConverter):
                 row = [
                     r["order_id"], r["rcv_name"], r["address"], r["rcv_phone"],
                     r["invoice"],
-                    r["sku"], r["name"], r["qty"], r["price"],
+                    freight_sku(is_family=r["is_family"]) if r["sku"] == FREIGHT_SKU else r["sku"],
+                    r["name"], r["qty"], r["price"],
                     0, total_discount if is_first_row else 0, 0,
                     combined_note if r["sku"] != FREIGHT_SKU else None,
                     r["ship_no"], None,
@@ -449,7 +452,7 @@ def _write_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
     ws.title = "Sheet1"
     ws.append(OUTPUT_HEADER)
     for r in rows:
-        ws.append(r)
+        ws.append(export_row(r, 5))
     wb.save(p)
     return p
 

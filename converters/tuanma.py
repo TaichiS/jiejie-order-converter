@@ -14,6 +14,8 @@ converters/tuanma.py
 """
 from __future__ import annotations
 
+from app.erp_export import export_row, freight_sku
+
 import re
 from datetime import datetime
 from pathlib import Path
@@ -253,7 +255,7 @@ class TuanmaConverter(BaseConverter):
                 oid, rcv, addr, phone, inv, note, fjsh_val = info["base"]
                 if info["freight"] > 0:
                     fr = (oid, rcv, addr, phone, inv,
-                          "F59900001", "運費", 1, info["freight"],
+                          freight_sku(is_family=bool(fjsh_val)), "運費", 1, info["freight"],
                           0, 0, 0, 0, note, fjsh_val, "")
                     (jj_rows if fjsh_val else heikao_rows).append(fr)
                 if info["extra"] > 0:
@@ -301,7 +303,7 @@ def _write_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
     ws.title = date_obj.strftime("%Y-%m-%d")
     ws.append(OUTPUT_HEADER)
     for row in rows:
-        ws.append(list(row))
+        ws.append(export_row(row, 5))
     wb.save(p)
     return p
 

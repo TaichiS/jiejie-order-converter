@@ -23,6 +23,8 @@ converters/licai.py
 """
 from __future__ import annotations
 
+from app.erp_export import export_sku
+
 import csv
 import re
 from datetime import datetime
@@ -237,7 +239,7 @@ class LicaiConverter(BaseConverter):
 
             ws_out.append([
                 order_id, store_full, address, phone,
-                sku, name, qty, price, None, None,
+                export_sku(sku, name), name, qty, price, None, None,
             ])
 
         for row in ws_out.iter_rows():

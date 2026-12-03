@@ -12,6 +12,8 @@ CHOCHO 通路訂單轉換器。
 """
 from __future__ import annotations
 
+from app.erp_export import export_row
+
 import csv
 import io
 import math
@@ -169,5 +171,5 @@ def _write_csv(base_dir: Path, source_type: str, date_obj: datetime,
     with open(p, "w", newline="", encoding="utf-8-sig") as f:
         writer = csv.writer(f)
         writer.writerow(HEADERS)
-        writer.writerows(rows)
+        writer.writerows(export_row(row, 4) for row in rows)
     return p

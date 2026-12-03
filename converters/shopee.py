@@ -8,6 +8,8 @@ converters/shopee.py
 """
 from __future__ import annotations
 
+from app.erp_export import export_sku
+
 import re
 from pathlib import Path
 
@@ -208,7 +210,7 @@ class ShopeeConverter(BaseConverter):
             checkout_price   = float(product.get("商品結帳價") or 0)
             new_qty          = int(qty_order) * pack_count
 
-            if c_pid  is not None: row[c_pid]  = product["品號"]
+            if c_pid  is not None: row[c_pid]  = export_sku(product["品號"], product["品名"])
             if c_opt  is not None: row[c_opt]  = product["品名"]
             if c_orig is not None: row[c_orig] = act_price        # 份數定價（原始訂單值）
             if c_act  is not None: row[c_act]  = checkout_price   # 每包單價

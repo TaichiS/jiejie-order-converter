@@ -1,6 +1,8 @@
 """樂齡官網：讀取前台 Sales 格式並輸出鼎新與三種物流檔。"""
 from __future__ import annotations
 
+from app.erp_export import export_sku, freight_sku
+
 import csv
 import math
 import re
@@ -16,7 +18,6 @@ from converters.base import BaseConverter, ConversionResult, RowError
 
 COD_FEE_SKU = "F59900003"
 COD_FEE_PRICE = 30
-FREIGHT_SKU = "F59900001"
 FREIGHT_NAME = "運費"
 
 # 樂齡官網前台活動貨號 → 鼎新品號
@@ -24,8 +25,9 @@ SKU_ALIASES = {
     "N1HF00003340999": "E52990008",
 }
 
-# 已確認的官網貨號；沒有主檔包裝或價格時照原單，並保留舊品號。
+# 已確認的官網舊碼；沒有主檔包裝或價格時照原單。
 ORDER_PRICED_PRODUCTS = {
+    "E51010022": "高蛋白高鈣四神燉軟骨湯",
     "E51010023": "【郭老師】高蛋白養生系列｜膠原蟲草萃雞湯250g",
 }
 
@@ -219,7 +221,7 @@ class A1LeageConverter(BaseConverter):
                 xlsx_rows.append({
                     "order_id": order_id, "rcv_name": order["rcv_name"],
                     "address": order["address"], "rcv_phone": order["rcv_phone"],
-                    "invoice_no": first["invoice_no"], "sku": FREIGHT_SKU,
+                    "invoice_no": first["invoice_no"], "sku": freight_sku(is_family=order["is_family"]),
                     "name": FREIGHT_NAME, "qty": 1, "price": order["freight"],
                     "discount_offer": 0, "discount_amount": 0, "points": 0,
                     "note": None, "invoice_date": invoice_date,
@@ -283,7 +285,7 @@ def _write_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
     for row in rows:
         ws.append([
             row["order_id"], row["rcv_name"], row["address"], row["rcv_phone"],
-            row["invoice_no"], row["sku"], row["name"], row["qty"], row["price"],
+            row["invoice_no"], export_sku(row["sku"], row["name"]), row["name"], row["qty"], row["price"],
             row["discount_offer"], row["discount_amount"], row["points"],
             row["note"], None, None, row["invoice_date"],
         ])

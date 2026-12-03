@@ -6,6 +6,8 @@ converters/yodee.py
 """
 from __future__ import annotations
 
+from app.erp_export import export_row
+
 import re
 from datetime import datetime
 from pathlib import Path
@@ -112,7 +114,7 @@ def _write_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
 
     # 資料列
     for row in rows:
-        ws.append(list(row))
+        ws.append(export_row(row, 4))
         for cell in ws[ws.max_row]:
             cell.font = OUTPUT_FONT
 

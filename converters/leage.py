@@ -6,6 +6,8 @@ converters/leage.py
 """
 from __future__ import annotations
 
+from app.erp_export import export_sku
+
 import csv
 import re
 from datetime import datetime, timedelta
@@ -297,7 +299,7 @@ def _save_leage_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
                 order["name"],
                 order["address"],
                 order["phone"],
-                prod["品號"],
+                export_sku(prod["品號"], item["prod_name"]),
                 item["prod_name"],
                 item["qty"],
                 int(float(prod.get("商品結帳價") or 0)),

@@ -7,6 +7,8 @@ converters/kadomo.py
 """
 from __future__ import annotations
 
+from app.erp_export import export_row
+
 import csv
 import re
 from datetime import datetime
@@ -223,7 +225,7 @@ def _write_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
         cell.font = OUTPUT_FONT
 
     for row in rows:
-        ws.append(list(row))
+        ws.append(export_row(row, 4))
         for cell in ws[ws.max_row]:
             cell.font = OUTPUT_FONT
 

@@ -12,6 +12,8 @@ converters/xuantu.py
 """
 from __future__ import annotations
 
+from app.erp_export import export_row
+
 import re
 from datetime import datetime
 from pathlib import Path
@@ -236,6 +238,6 @@ def _write_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
     ws.title = date_obj.strftime("%Y-%m-%d")
     ws.append(OUTPUT_HEADER)
     for row in rows:
-        ws.append(list(row))
+        ws.append(export_row(row, 5))
     wb.save(p)
     return p

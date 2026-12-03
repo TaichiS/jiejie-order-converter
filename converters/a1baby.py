@@ -6,6 +6,8 @@ converters/a1baby.py
 """
 from __future__ import annotations
 
+from app.erp_export import export_row
+
 import csv
 import io
 import re
@@ -439,7 +441,7 @@ def _save_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
                "商品貨號", "商品名稱", "數量", "商品結帳價", "商品折扣優惠",
                "商品折扣金額", "點數折現分攤", "出貨備註", "送貨編號", "付款方式"])
     for row in rows:
-        ws.append(row)
+        ws.append(export_row(row, 5))
     wb.save(p)
     return p
 
