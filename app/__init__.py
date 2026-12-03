@@ -25,5 +25,7 @@ def create_app() -> Flask:
 
     with app.app_context():
         db.create_all()
+        from app.catalog_sync import sync_product_codes
+        sync_product_codes(db.engine, BASE_DIR / "converters" / "legacy_skus.json")
 
     return app
