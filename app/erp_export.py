@@ -16,9 +16,12 @@ def export_sku(sku, name=""):
         return sku
     code = sku.strip()
     name = str(name or "")
-    # The current catalog uses this old code for coffee, but the ERP
-    # workbook pairs it with a drink card. Don't assign the wrong gift.
-    if code == "E52990004" and ("咖啡" in name or "美式" in name):
+    # The corrected workbook distinguishes coffee and drink cards.
+    # Do not assign a gift card to a known, conflicting historical name.
+    if code == "E52990004" and any(word in name for word in ("飲料", "青茶")):
+        return sku
+    if code == "E52810039" and any(word in name.lower() for word in ("水杯", "bbox", "咖啡", "美式")):
+        return sku
         return sku
     # These updated master products say pork; the legacy catalog says beef.
     if code in {"D50800008", "D51000004"} and "牛" in name:
