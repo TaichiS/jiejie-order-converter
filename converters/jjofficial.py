@@ -6,7 +6,7 @@ converters/jjofficial.py
 """
 from __future__ import annotations
 
-from app.erp_export import export_row, freight_sku
+from app.erp_export import export_row, export_warehouse, freight_sku
 
 import csv
 import re
@@ -38,7 +38,7 @@ OUTPUT_HEADER = [
     "訂單號碼", "收件人", "完整地址", "收件人電話號碼", "發票號碼",
     "商品貨號", "商品名稱", "數量", "商品結帳價", "商品折扣優惠",
     "商品折扣金額", "點數折現分攤", "出貨備註", "送貨編號", "付款方式",
-    "發票日期",
+    "發票日期", "庫別",
 ]
 
 CSV_HEADER = [
@@ -452,7 +452,8 @@ def _write_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
     ws.title = "Sheet1"
     ws.append(OUTPUT_HEADER)
     for r in rows:
-        ws.append(export_row(r, 5))
+        exported = export_row(r, 5)
+        ws.append([*exported, export_warehouse(exported[5])])
     wb.save(p)
     return p
 

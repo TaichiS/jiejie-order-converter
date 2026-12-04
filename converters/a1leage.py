@@ -1,7 +1,7 @@
 """樂齡官網：讀取前台 Sales 格式並輸出鼎新與三種物流檔。"""
 from __future__ import annotations
 
-from app.erp_export import export_sku, freight_sku
+from app.erp_export import export_sku, export_warehouse, freight_sku
 
 import csv
 import math
@@ -27,6 +27,7 @@ SKU_ALIASES = {
 
 # 已確認的官網舊碼；沒有主檔包裝或價格時照原單。
 ORDER_PRICED_PRODUCTS = {
+    "F50100123": "益生菌買三送一",
     "E51010022": "高蛋白高鈣四神燉軟骨湯",
     "E51010023": "【郭老師】高蛋白養生系列｜膠原蟲草萃雞湯250g",
 }
@@ -42,7 +43,7 @@ OUTPUT_HEADER = [
     "訂單號碼", "收件人", "完整地址", "收件人電話號碼", "發票號碼",
     "商品貨號", "商品名稱", "數量", "商品結帳價", "商品折扣優惠",
     "商品折扣金額", "點數折現分攤", "出貨備註", "送貨編號", "付款方式",
-    "發票日期",
+    "發票日期", "庫別",
 ]
 
 CSV_HEADER = [
@@ -283,11 +284,12 @@ def _write_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
     ws.title = "Sheet1"
     ws.append(OUTPUT_HEADER)
     for row in rows:
+        exported_sku = export_sku(row["sku"], row["name"])
         ws.append([
             row["order_id"], row["rcv_name"], row["address"], row["rcv_phone"],
-            row["invoice_no"], export_sku(row["sku"], row["name"]), row["name"], row["qty"], row["price"],
+            row["invoice_no"], exported_sku, row["name"], row["qty"], row["price"],
             row["discount_offer"], row["discount_amount"], row["points"],
-            row["note"], None, None, row["invoice_date"],
+            row["note"], None, None, row["invoice_date"], export_warehouse(exported_sku),
         ])
     wb.save(path)
     return path

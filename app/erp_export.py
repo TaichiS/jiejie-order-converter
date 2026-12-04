@@ -35,6 +35,18 @@ def export_row(row, index: int) -> list:
     return output
 
 
+@lru_cache(maxsize=1)
+def _warehouses() -> dict[str, str]:
+    path = _MAPPING_PATH.with_name("erp_warehouses.json")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def export_warehouse(exported_sku: str) -> int | None:
+    """Use the ERP warehouse for the actual exported SKU; never guess."""
+    warehouse = _warehouses().get(exported_sku)
+    return int(warehouse) if warehouse is not None else None
+
+
 def freight_sku(*, is_family: bool) -> str:
     # FamilyMart freight has no old-code cell in the workbook. The
     # converter already knows this is a generated FamilyMart freight row.
