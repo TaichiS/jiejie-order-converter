@@ -11,7 +11,7 @@ def _mapping() -> dict[str, str]:
     return json.loads(_MAPPING_PATH.read_text(encoding="utf-8"))
 
 
-def export_sku(sku, name="", *, source_type=""):
+def export_sku(sku, name=""):
     if not isinstance(sku, str):
         return sku
     code = sku.strip()
@@ -22,9 +22,6 @@ def export_sku(sku, name="", *, source_type=""):
         return sku
     if code == "E52810039" and any(word in name.lower() for word in ("水杯", "bbox", "咖啡", "美式")):
         return sku
-        return sku
-    # Leage follows the confirmed ERP pairings; retain the check elsewhere.
-    if source_type not in {"a1leage", "leage"} and code in {"D50800008", "D51000004"} and "牛" in name:
         return sku
     return _mapping().get(code, sku)
 

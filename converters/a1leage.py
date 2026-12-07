@@ -284,7 +284,7 @@ def _write_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
     ws.title = "Sheet1"
     ws.append(OUTPUT_HEADER)
     for row in rows:
-        exported_sku = export_sku(row["sku"], row["name"], source_type=source_type)
+        exported_sku = export_sku(row["sku"], row["name"])
         ws.append([
             row["order_id"], row["rcv_name"], row["address"], row["rcv_phone"],
             row["invoice_no"], exported_sku, row["name"], row["qty"], row["price"],
