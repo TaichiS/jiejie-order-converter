@@ -36,6 +36,18 @@ def export_row(row, index: int) -> list:
 
 
 @lru_cache(maxsize=1)
+def _legacy_codes() -> dict[str, tuple[str, ...]]:
+    grouped: dict[str, list[str]] = {}
+    for old, new in _mapping().items():
+        grouped.setdefault(new, []).append(old)
+    return {new: tuple(codes) for new, codes in grouped.items()}
+
+
+def legacy_codes(new_sku: str) -> tuple[str, ...]:
+    return _legacy_codes().get(new_sku, ())
+
+
+@lru_cache(maxsize=1)
 def _warehouses() -> dict[str, str]:
     path = _MAPPING_PATH.with_name("erp_warehouses.json")
     return json.loads(path.read_text(encoding="utf-8"))
