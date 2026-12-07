@@ -6,7 +6,7 @@ converters/jjofficial.py
 """
 from __future__ import annotations
 
-from app.erp_export import export_row, export_sku, export_warehouse, freight_sku, legacy_codes
+from app.erp_export import export_row, export_warehouse, freight_sku
 
 import csv
 import re
@@ -192,7 +192,7 @@ class JJOfficialConverter(BaseConverter):
             if not raw_sku:
                 item_name = str(cell("商品名稱") or "").strip()
                 # Pattern A：名稱開頭就是品號（如 E52990001 母親節滿額贈...）
-                m_a = re.match(r"^\s*([A-Z]\d{7,8})(?![A-Za-z0-9])", item_name)
+                m_a = re.match(r"^\s*([A-Z]\d{8})", item_name)
                 # Pattern B：贈品（如 贈A02*1份）
                 m_b = re.match(r"^\s*贈\s*([A-Z]\d{1,3})\s*\*\s*(\d+)\s*[份包]", item_name)
                 if m_a:
@@ -245,8 +245,6 @@ class JJOfficialConverter(BaseConverter):
             # 品號正規化：CODE_MAP → 去除零補位（2-01→2-1）→ 直接查 sku_map
             sku = CODE_MAP.get(raw_sku) or _depad_code(raw_sku, self._code_map) or raw_sku
             product = sku_map.get(sku)
-            if not product:
-                product = _find_legacy_product(sku, sku_map.get)
 
             # 數量倍率：名稱含「N包」或「贈AXX*N份」時乘上 N
             item_name_for_qty = str(cell("商品名稱") or "").strip()
@@ -262,10 +260,6 @@ class JJOfficialConverter(BaseConverter):
             if is_addon:
                 # 加購品：從「寶寶粥官網-加購」查價格、包數與折扣
                 addon = self.repository.lookup_by_sku(sku, "寶寶粥官網-加購")
-                if not addon:
-                    addon = _find_legacy_product(
-                        sku, lambda old: self.repository.lookup_by_sku(old, "寶寶粥官網-加購")
-                    )
                 if not addon:
                     errors.append(RowError(row_idx, "商品貨號", raw_sku,
                                            f"加購品 {sku!r} 在加購品資料中找不到",
@@ -487,15 +481,6 @@ def _write_csv(base_dir: Path, source_type: str, date_obj: datetime,
 
 
 # ── 工具 ─────────────────────────────────────────────────────────────────
-
-def _find_legacy_product(sku: str, lookup) -> dict | None:
-    matches = []
-    for old in legacy_codes(sku):
-        product = lookup(old)
-        if product and export_sku(old, product.get("品名")) == sku:
-            matches.append(product)
-    return matches[0] if len(matches) == 1 else None
-
 
 def _parse_address(raw: str) -> str | None:
     """
