@@ -14,24 +14,16 @@ converters/tuanma.py
 """
 from __future__ import annotations
 
-from app.erp_export import export_row, freight_sku
+from app.erp_export import freight_sku
 
 import re
 from datetime import datetime
 from pathlib import Path
 
 import openpyxl
-from openpyxl import Workbook
 
 from converters.base import BaseConverter, ConversionResult, RowError
-from app.utils import output_path
-
-OUTPUT_HEADER = [
-    "訂單號碼", "收件人", "完整地址", "收件人電話號碼", "發票號碼",
-    "商品貨號", "商品名稱", "數量", "商品結帳價", "商品折扣優惠",
-    "商品折扣金額", "加購折扣", "點數折現分攤", "出貨備註", "送貨編號",
-    "付款方式",
-]
+from converters.jjofficial import _write_xlsx
 
 _DATE_SLASH = re.compile(r'(\d{4})/(\d{2})/(\d{2})')
 _TW_PREFIX  = re.compile(r'^台灣\s*')
@@ -136,8 +128,8 @@ class TuanmaConverter(BaseConverter):
                     order_date = datetime.today().strftime("%Y") + stem_match.group(1)
 
             # 按配送方式分組（品項列 + 暫存各訂單的運費/附加費）
-            heikao_rows: list[tuple] = []
-            jj_rows:     list[tuple] = []
+            heikao_rows: list[list] = []
+            jj_rows:     list[list] = []
             # order_id → (freight, extra, base_info_tuple) 用於最後補列
             order_extras: dict[str, dict] = {}
 
@@ -200,7 +192,8 @@ class TuanmaConverter(BaseConverter):
                     get(row, "出貨備註"),
                 )
 
-                out_row = (
+                invoice_date = _invoice_date(get(row, "發票開立日期") or get(row, "發票日期"))
+                out_row = [
                     get(row, "訂單號碼"),
                     get(row, "收件人"),
                     _normalize_address(get(row, "完整地址")),
@@ -212,12 +205,12 @@ class TuanmaConverter(BaseConverter):
                     0.0 if price == 0 else round(price / pack, 2),
                     0,   # 商品折扣優惠
                     0,   # 商品折扣金額
-                    0,   # 加購折扣
                     0,   # 點數折現分攤
                     note,
                     fjsh_val,  # 送貨編號（全家超商用）
                     "",  # 付款方式
-                )
+                    invoice_date,
+                ]
 
                 if fjsh_val:
                     jj_rows.append(out_row)
@@ -247,21 +240,22 @@ class TuanmaConverter(BaseConverter):
                                 get(row, "發票號碼"),
                                 note,
                                 fjsh_val,
+                                invoice_date,
                             ),
                         }
 
             # 在各配送組最後補運費 / 附加費列
             for info in order_extras.values():
-                oid, rcv, addr, phone, inv, note, fjsh_val = info["base"]
+                oid, rcv, addr, phone, inv, note, fjsh_val, invoice_date = info["base"]
                 if info["freight"] > 0:
-                    fr = (oid, rcv, addr, phone, inv,
+                    fr = [oid, rcv, addr, phone, inv,
                           freight_sku(is_family=bool(fjsh_val)), "運費", 1, info["freight"],
-                          0, 0, 0, 0, note, fjsh_val, "")
+                          0, 0, 0, note, fjsh_val, "", invoice_date]
                     (jj_rows if fjsh_val else heikao_rows).append(fr)
                 if info["extra"] > 0:
-                    ex = (oid, rcv, addr, phone, inv,
+                    ex = [oid, rcv, addr, phone, inv,
                           "F59900003", "附加費", 1, info["extra"],
-                          0, 0, 0, 0, note, fjsh_val, "")
+                          0, 0, 0, note, fjsh_val, "", invoice_date]
                     (jj_rows if fjsh_val else heikao_rows).append(ex)
 
             try:
@@ -295,17 +289,11 @@ class TuanmaConverter(BaseConverter):
         )
 
 
-def _write_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
-                filename: str, rows: list[tuple]) -> Path:
-    p = output_path(base_dir, source_type, date_obj, filename)
-    wb = Workbook()
-    ws = wb.active
-    ws.title = date_obj.strftime("%Y-%m-%d")
-    ws.append(OUTPUT_HEADER)
-    for row in rows:
-        ws.append(export_row(row, 5))
-    wb.save(p)
-    return p
+def _invoice_date(value) -> str | None:
+    if hasattr(value, "strftime"):
+        return value.strftime("%Y%m%d")
+    match = re.fullmatch(r"(\d{4})[-/]?(\d{2})[-/]?(\d{2})", str(value or "").strip()[:10])
+    return "".join(match.groups()) if match else None
 
 
 def _combine_notes(*values) -> str:
