@@ -32,6 +32,11 @@ def export_row(row, index: int) -> list:
     return output
 
 
+@lru_cache(maxsize=1024)
+def legacy_codes(new_sku: str) -> tuple[str, ...]:
+    return tuple(old for old, new in _mapping().items() if new == new_sku)
+
+
 @lru_cache(maxsize=1)
 def _warehouses() -> dict[str, str]:
     path = _MAPPING_PATH.with_name("erp_warehouses.json")

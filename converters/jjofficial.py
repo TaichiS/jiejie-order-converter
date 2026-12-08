@@ -6,7 +6,7 @@ converters/jjofficial.py
 """
 from __future__ import annotations
 
-from app.erp_export import export_row, export_warehouse, freight_sku
+from app.erp_export import export_sku, export_warehouse, freight_sku, legacy_codes
 
 import csv
 import re
@@ -23,6 +23,9 @@ FREIGHT_SKU  = "F59900001"
 FREIGHT_NAME = "運費"
 EXTRA_SKU    = "F59900003"
 EXTRA_NAME   = "附加費"
+
+# Latest ERP sheet additions, applied only to this storefront.
+_GIFT_ERP = {"E52990005": ("E99000013", 109), "E52990003": ("E99000014", 109)}
 
 SENDER = {
     "name":    "濬詮股份有限公司",
@@ -192,7 +195,7 @@ class JJOfficialConverter(BaseConverter):
             if not raw_sku:
                 item_name = str(cell("商品名稱") or "").strip()
                 # Pattern A：名稱開頭就是品號（如 E52990001 母親節滿額贈...）
-                m_a = re.match(r"^\s*([A-Z]\d{8})", item_name)
+                m_a = re.match(r"^\s*([A-Z]\d{7,8})(?![A-Za-z0-9])", item_name)
                 # Pattern B：贈品（如 贈A02*1份）
                 m_b = re.match(r"^\s*贈\s*([A-Z]\d{1,3})\s*\*\s*(\d+)\s*[份包]", item_name)
                 if m_a:
@@ -245,6 +248,15 @@ class JJOfficialConverter(BaseConverter):
             # 品號正規化：CODE_MAP → 去除零補位（2-01→2-1）→ 直接查 sku_map
             sku = CODE_MAP.get(raw_sku) or _depad_code(raw_sku, self._code_map) or raw_sku
             product = sku_map.get(sku)
+            candidates = legacy_codes(sku) + tuple(old for old, (new, _) in _GIFT_ERP.items() if new == sku)
+            if not product and candidates and not is_addon:
+                matches = _matching_legacy_products(sku, candidates, sku_map.get)
+                if len(matches) > 1:
+                    errors.append(RowError(row_idx, "商品貨號", raw_sku, "新品號對應多筆官網品項，請確認",
+                                           source_file=order_file.name))
+                    fail_count += 1
+                    continue
+                product = matches[0] if matches else None
 
             # 數量倍率：名稱含「N包」或「贈AXX*N份」時乘上 N
             item_name_for_qty = str(cell("商品名稱") or "").strip()
@@ -260,6 +272,11 @@ class JJOfficialConverter(BaseConverter):
             if is_addon:
                 # 加購品：從「寶寶粥官網-加購」查價格、包數與折扣
                 addon = self.repository.lookup_by_sku(sku, "寶寶粥官網-加購")
+                if not addon and candidates:
+                    matches = _matching_legacy_products(
+                        sku, candidates, lambda old: self.repository.lookup_by_sku(old, "寶寶粥官網-加購")
+                    )
+                    addon = matches[0] if len(matches) == 1 else None
                 if not addon:
                     errors.append(RowError(row_idx, "商品貨號", raw_sku,
                                            f"加購品 {sku!r} 在加購品資料中找不到",
@@ -452,8 +469,12 @@ def _write_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
     ws.title = "Sheet1"
     ws.append(OUTPUT_HEADER)
     for r in rows:
-        exported = export_row(r, 5)
-        ws.append([*exported, export_warehouse(exported[5])])
+        exported = list(r)
+        exported[5] = _official_export_sku(r[5], r[6]) if source_type == "jjofficial" else export_sku(r[5], r[6])
+        gift_warehouse = None
+        if source_type == "jjofficial":
+            gift_warehouse = next((stock for new, stock in _GIFT_ERP.values() if new == exported[5]), None)
+        ws.append([*exported, gift_warehouse if gift_warehouse is not None else export_warehouse(exported[5])])
     wb.save(p)
     return p
 
@@ -481,6 +502,17 @@ def _write_csv(base_dir: Path, source_type: str, date_obj: datetime,
 
 
 # ── 工具 ─────────────────────────────────────────────────────────────────
+
+def _official_export_sku(sku, name=""):
+    return _GIFT_ERP[sku][0] if sku in _GIFT_ERP else export_sku(sku, name)
+
+
+def _matching_legacy_products(sku, candidates, lookup):
+    return [
+        product for old in candidates
+        if (product := lookup(old)) and _official_export_sku(old, product.get("品名")) == sku
+    ]
+
 
 def _parse_address(raw: str) -> str | None:
     """
