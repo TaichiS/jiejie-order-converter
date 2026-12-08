@@ -26,6 +26,10 @@ EXTRA_NAME   = "附加費"
 
 # Latest ERP sheet additions, applied only to this storefront.
 _GIFT_ERP = {"E52990005": ("E99000013", 109), "E52990003": ("E99000014", 109)}
+_SOUP_ERP_NAMES = {
+    "E01120023": "高蛋白高鈣四神燉軟骨湯",
+    "E01120024": "維生素D膠原蟲草萃雞湯",
+}
 
 SENDER = {
     "name":    "濬詮股份有限公司",
@@ -258,6 +262,11 @@ class JJOfficialConverter(BaseConverter):
                     continue
                 product = matches[0] if matches else None
 
+            if not product and not is_addon:
+                soup_name = _SOUP_ERP_NAMES.get(_official_export_sku(sku))
+                if soup_name:
+                    product = {"品名": soup_name, "包數": 1}
+
             # 數量倍率：名稱含「N包」或「贈AXX*N份」時乘上 N
             item_name_for_qty = str(cell("商品名稱") or "").strip()
             m_qty = re.search(r"(\d+)\s*[份包]", item_name_for_qty)
@@ -473,6 +482,7 @@ def _write_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
         exported[5] = _official_export_sku(r[5], r[6]) if source_type == "jjofficial" else export_sku(r[5], r[6])
         gift_warehouse = None
         if source_type == "jjofficial":
+            exported[6] = _SOUP_ERP_NAMES.get(exported[5], exported[6])
             gift_warehouse = next((stock for new, stock in _GIFT_ERP.values() if new == exported[5]), None)
         ws.append([*exported, gift_warehouse if gift_warehouse is not None else export_warehouse(exported[5])])
     wb.save(p)
