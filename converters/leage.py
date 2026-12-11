@@ -39,6 +39,9 @@ SUPPLIER_SKU_ALIASES = {
     "N1HF00003340999": "E52990008",
 }
 
+# 樂齡生活採購單確認單價，直接依鼎新品號取值。
+_BUNDLE_UNIT_PRICES = {"F1010042": 1150, "F1010043": 1440}
+
 
 class LeageConverter(BaseConverter):
 
@@ -294,15 +297,19 @@ def _save_leage_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
     for order in orders:
         for item in order["items"]:
             prod = item["product"]
+            sku = export_sku(prod["品號"], item["prod_name"])
+            unit_price = _BUNDLE_UNIT_PRICES.get(sku)
+            if unit_price is None:
+                unit_price = int(float(prod.get("商品結帳價") or 0))
             ws.append([
                 order["order_id"],
                 order["name"],
                 order["address"],
                 order["phone"],
-                export_sku(prod["品號"], item["prod_name"]),
+                sku,
                 item["prod_name"],
                 item["qty"],
-                int(float(prod.get("商品結帳價") or 0)),
+                unit_price,
                 order["po_number"],
             ])
     wb.save(p)
