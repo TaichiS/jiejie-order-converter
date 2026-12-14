@@ -39,11 +39,12 @@ def create_app() -> Flask:
                 quantity=1, pack_size=1, unit_price=320, pack_price=320, checkout_price=320,
             ))
             db.session.commit()
-        if not UnifiedProduct.query.filter_by(channel="樂齡PDF", sku="D50700002").first():
-            db.session.add(UnifiedProduct(
-                channel="樂齡PDF", sku="D50700002", name="3-4蘋果洋蔥水",
-                quantity=1, pack_size=2, unit_price=199, pack_price=99.5, checkout_price=99.5,
-            ))
-            db.session.commit()
+        for channel in ("樂齡PDF", "樂齡官網"):
+            if not UnifiedProduct.query.filter_by(channel=channel, sku="D50700002").first():
+                db.session.add(UnifiedProduct(
+                    channel=channel, sku="D50700002", name="3-4蘋果洋蔥水",
+                    quantity=1, pack_size=2, unit_price=199, pack_price=99.5, checkout_price=99.5,
+                ))
+        db.session.commit()
 
     return app
