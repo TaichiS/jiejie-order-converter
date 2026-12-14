@@ -27,6 +27,7 @@ EXTRA_NAME   = "附加費"
 # Latest ERP sheet additions, applied only to this storefront.
 _GIFT_ERP = {"E52990005": ("E99000013", 109), "E52990003": ("E99000014", 109)}
 _ERP_PRODUCT_NAMES = {
+    "E01120021": "滴雞精(三入)-盒",
     "E01120020": "滴雞精(單入)-盒",
     "E01120023": "高蛋白高鈣四神燉軟骨湯",
     "E01120024": "維生素D膠原蟲草萃雞湯",
