@@ -26,12 +26,15 @@ def create_app() -> Flask:
     with app.app_context():
         db.create_all()
         from app.models import UnifiedProduct
-        if not UnifiedProduct.query.filter_by(channel="寶寶粥官網", sku="E01120021").first():
-            db.session.add(UnifiedProduct(
-                channel="寶寶粥官網", sku="E01120021", name="滴雞精(三入)-盒",
-                quantity=1, pack_size=1, unit_price=474, pack_price=474, checkout_price=474,
-            ))
-            db.session.commit()
+        for sku, name, price in (
+            ("E01120021", "滴雞精(三入)-盒", 474),
+            ("E01120022", "捷捷滴雞精-七入", 1106),
+        ):
+            if not UnifiedProduct.query.filter_by(channel="寶寶粥官網", sku=sku).first():
+                db.session.add(UnifiedProduct(
+                    channel="寶寶粥官網", sku=sku, name=name, quantity=1, pack_size=1,
+                    unit_price=price, pack_price=price, checkout_price=price,
+                ))
         if not UnifiedProduct.query.filter_by(channel="寶寶粥官網", sku="E51010023").first():
             db.session.add(UnifiedProduct(
                 channel="寶寶粥官網", sku="E51010023",
