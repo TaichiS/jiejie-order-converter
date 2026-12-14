@@ -32,6 +32,8 @@ SENDER = {
 
 # 樂齡採購單的廠商貨號 → 鼎新品號。
 SUPPLIER_SKU_ALIASES = {
+    "D50700002": "D50700002",
+    "D1070002": "D50700002",
     "N1HF00003340000": "F30100063",
     "N1HF00003350000": "F30100064",
     "N1HF00003360000": "F30100065",
@@ -162,6 +164,8 @@ class LeageConverter(BaseConverter):
         精確比對或模糊比對樂齡網品名。
         只在樂齡品號（F30開頭）中比對。
         """
+        if re.sub(r"\s+", "", norm_name) in {"3-4蘋果洋蔥水", "蘋果洋蔥水"}:
+            return self._lookup_by_sku("D50700002")
         leage_prods = {k: v for k, v in self._product_map.items()
                        if str(v.get("品號", "")).startswith("F")}
         leage_names = list(leage_prods.keys())
@@ -299,6 +303,10 @@ def _save_leage_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
             prod = item["product"]
             sku = export_sku(prod["品號"], item["prod_name"])
             unit_price = _BUNDLE_UNIT_PRICES.get(sku)
+            qty = item["qty"]
+            if sku == "D1070002":
+                qty *= int(prod.get("包數") or 2)
+                unit_price = float(prod.get("商品結帳價") or 99.5)
             if unit_price is None:
                 unit_price = int(float(prod.get("商品結帳價") or 0))
             ws.append([
@@ -308,7 +316,7 @@ def _save_leage_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
                 order["phone"],
                 sku,
                 item["prod_name"],
-                item["qty"],
+                qty,
                 unit_price,
                 order["po_number"],
             ])
