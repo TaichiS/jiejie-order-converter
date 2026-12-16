@@ -27,6 +27,7 @@ def create_app() -> Flask:
         db.create_all()
         from app.models import UnifiedProduct
         for sku, name, price in (
+            ("E01120019", "順適益生菌(30入)", 1199),
             ("E01120021", "滴雞精(三入)-盒", 474),
             ("E01120022", "捷捷滴雞精-七入", 1106),
         ):
