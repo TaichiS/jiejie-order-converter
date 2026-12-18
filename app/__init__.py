@@ -64,6 +64,11 @@ def create_app() -> Flask:
         if previous_promo:
             previous_promo.name = "寶寶副食品-榖咕手指餅乾-紅藜米餅"
             previous_promo.unit_price = previous_promo.pack_price = previous_promo.checkout_price = 139
+        if not UnifiedProduct.query.filter_by(channel="蝦皮", sku="D1070002").first():
+            db.session.add(UnifiedProduct(
+                channel="蝦皮", sku="D1070002", name="3-4蘋果洋蔥水", quantity=1, pack_size=2,
+                unit_price=199, pack_price=99.5, checkout_price=99.5,
+            ))
         db.session.commit()
 
     return app
