@@ -51,12 +51,24 @@ def create_app() -> Flask:
                     quantity=1, pack_size=2, unit_price=199, pack_price=99.5, checkout_price=99.5,
                 ))
         for channel in ("寶寶粥官網", "樂齡官網"):
-            for sku, name in (("E99000015", "護身符"), ("E99000016", "白沙屯行李吊牌")):
-                if not UnifiedProduct.query.filter_by(channel=channel, sku=sku).first():
-                    db.session.add(UnifiedProduct(
-                        channel=channel, sku=sku, name=name, quantity=1, pack_size=1,
-                        unit_price=0, pack_price=0, checkout_price=0,
-                    ))
+            if not UnifiedProduct.query.filter_by(channel=channel, sku="E99000016").first():
+                db.session.add(UnifiedProduct(
+                    channel=channel, sku="E99000016", name="白沙屯行李吊牌", quantity=1, pack_size=1,
+                    unit_price=0, pack_price=0, checkout_price=0,
+                ))
+        for channel, sku, name in (
+            ("樂齡官網", "E99000015", "護身符(黃色)"),
+            ("寶寶粥官網", "E99000017", "護身符(粉)"),
+        ):
+            charm = UnifiedProduct.query.filter_by(channel=channel, sku=sku).first()
+            if charm is None and channel == "寶寶粥官網":
+                charm = UnifiedProduct.query.filter_by(channel=channel, sku="E99000015", name="護身符").first()
+            if charm is None:
+                charm = UnifiedProduct(channel=channel, sku=sku, name=name)
+                db.session.add(charm)
+            charm.sku, charm.name = sku, name
+            charm.quantity = charm.pack_size = 1
+            charm.unit_price = charm.pack_price = charm.checkout_price = 0
         previous_promo = UnifiedProduct.query.filter_by(
             channel="寶寶粥官網", sku="E01120003",
             name="促銷品--紅藜米餅(保存期限: 2027/2/27)", checkout_price=109,
