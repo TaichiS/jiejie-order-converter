@@ -27,6 +27,7 @@ EXTRA_NAME   = "附加費"
 # Latest ERP sheet additions, applied only to this storefront.
 _GIFT_ERP = {"E52990005": ("E99000013", 109), "E52990003": ("E99000014", 109)}
 _ERP_PRODUCT_NAMES = {
+    "E01120003": "促銷品--紅藜米餅(保存期限: 2027/2/27)",
     "E01120019": "順適益生菌(30入)",
     "E01120021": "滴雞精(三入)-盒",
     "E01120022": "捷捷滴雞精-七入",
@@ -271,15 +272,16 @@ class JJOfficialConverter(BaseConverter):
                 if erp_name:
                     product = {"品名": erp_name, "包數": 1}
 
-            probiotic_box = not is_addon and _official_export_sku(sku) == "E01120019"
-            if probiotic_box:
-                product = {**(product or {}), "品名": _ERP_PRODUCT_NAMES["E01120019"],
-                           "包數": 1, "商品結帳價": 1199}
+            erp_sku = _official_export_sku(sku)
+            fixed_price = {"E01120003": 109, "E01120019": 1199}.get(erp_sku) if not is_addon else None
+            if fixed_price is not None:
+                product = {**(product or {}), "品名": _ERP_PRODUCT_NAMES[erp_sku],
+                           "包數": 1, "商品結帳價": fixed_price}
 
             # 數量倍率：名稱含「N包」或「贈AXX*N份」時乘上 N
             item_name_for_qty = str(cell("商品名稱") or "").strip()
             m_qty = re.search(r"(\d+)\s*[份包]", item_name_for_qty)
-            qty_multiplier = int(m_qty.group(1)) if m_qty and not is_addon and not probiotic_box else 1
+            qty_multiplier = int(m_qty.group(1)) if m_qty and not is_addon and fixed_price is None else 1
             # 一般商品的包數已由品號資料負責展開；若品名只是再次標示同一
             # 包裝數（例如 D50200006 的「120g*2包」），不可再乘一次。
             product_pack = int(_num(product.get("包數") or 0) or 0) if product else 0
