@@ -273,16 +273,16 @@ class JJOfficialConverter(BaseConverter):
 
             erp_sku = _official_export_sku(sku)
             is_okra_congee = erp_sku == "D1020006"
-            if is_okra_congee and "加購品類型" not in cm:
+            is_red_quinoa_cracker = erp_sku == "E01120003"
+            if (is_okra_congee or is_red_quinoa_cracker) and "加購品類型" not in cm:
                 # Some exports omit the header but still put the marker in R.
                 is_addon = len(raw) > 17 and str(raw[17] or "").strip() == "主商品加購品"
             item_name_for_qty = str(cell("商品名稱") or "").strip()
             fixed_price = 1199 if erp_sku == "E01120019" and not is_addon else None
             fixed_name = _ERP_PRODUCT_NAMES.get(erp_sku)
-            if erp_sku == "E01120003" and not is_addon:
-                is_promo = "促銷品" in item_name_for_qty
-                fixed_price = 109 if is_promo else 139
-                fixed_name = item_name_for_qty if is_promo else "寶寶副食品-榖咕手指餅乾-紅藜米餅"
+            if is_red_quinoa_cracker:
+                fixed_price = 109 if is_addon else 139
+                fixed_name = item_name_for_qty or "寶寶副食品-榖咕手指餅乾-紅藜米餅"
             if fixed_price is not None:
                 product = {**(product or {}), "品名": fixed_name,
                            "包數": 1, "商品結帳價": fixed_price}
@@ -303,6 +303,10 @@ class JJOfficialConverter(BaseConverter):
                 addon_disc = 0
                 if not product:
                     product = {"品名": "副食品-1-06秋葵白菜牛肉小寶寶粥(120g*2)"}
+            elif is_red_quinoa_cracker:
+                output_qty = input_qty
+                unit_price = fixed_price
+                addon_disc = 0
             elif is_addon:
                 # 加購品：從「寶寶粥官網-加購」查價格、包數與折扣
                 addon = self.repository.lookup_by_sku(sku, "寶寶粥官網-加購")
