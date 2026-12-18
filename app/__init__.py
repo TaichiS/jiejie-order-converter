@@ -49,6 +49,13 @@ def create_app() -> Flask:
                     channel=channel, sku="D50700002", name="3-4蘋果洋蔥水",
                     quantity=1, pack_size=2, unit_price=199, pack_price=99.5, checkout_price=99.5,
                 ))
+        for channel in ("寶寶粥官網", "樂齡官網"):
+            for sku, name in (("E99000015", "護身符"), ("E99000016", "白沙屯行李吊牌")):
+                if not UnifiedProduct.query.filter_by(channel=channel, sku=sku).first():
+                    db.session.add(UnifiedProduct(
+                        channel=channel, sku=sku, name=name, quantity=1, pack_size=1,
+                        unit_price=0, pack_price=0, checkout_price=0,
+                    ))
         db.session.commit()
 
     return app
