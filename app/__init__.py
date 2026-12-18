@@ -27,7 +27,7 @@ def create_app() -> Flask:
         db.create_all()
         from app.models import UnifiedProduct
         for sku, name, price in (
-            ("E01120003", "促銷品--紅藜米餅(保存期限: 2027/2/27)", 109),
+            ("E01120003", "寶寶副食品-榖咕手指餅乾-紅藜米餅", 139),
             ("E01120019", "順適益生菌(30入)", 1199),
             ("E01120021", "滴雞精(三入)-盒", 474),
             ("E01120022", "捷捷滴雞精-七入", 1106),
@@ -57,6 +57,13 @@ def create_app() -> Flask:
                         channel=channel, sku=sku, name=name, quantity=1, pack_size=1,
                         unit_price=0, pack_price=0, checkout_price=0,
                     ))
+        previous_promo = UnifiedProduct.query.filter_by(
+            channel="寶寶粥官網", sku="E01120003",
+            name="促銷品--紅藜米餅(保存期限: 2027/2/27)", checkout_price=109,
+        ).first()
+        if previous_promo:
+            previous_promo.name = "寶寶副食品-榖咕手指餅乾-紅藜米餅"
+            previous_promo.unit_price = previous_promo.pack_price = previous_promo.checkout_price = 139
         db.session.commit()
 
     return app
