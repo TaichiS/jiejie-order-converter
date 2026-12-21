@@ -1,7 +1,7 @@
 """樂齡官網：讀取前台 Sales 格式並輸出鼎新與三種物流檔。"""
 from __future__ import annotations
 
-from app.erp_export import export_sku, export_warehouse, freight_sku
+from app.erp_export import export_sku, export_warehouse, freight_sku, legacy_codes
 
 import csv
 import math
@@ -30,6 +30,13 @@ ORDER_PRICED_PRODUCTS = {
     "F50100123": "益生菌買三送一",
     "E51010022": "高蛋白高鈣四神燉軟骨湯",
     "E51010023": "【郭老師】高蛋白養生系列｜膠原蟲草萃雞湯250g",
+}
+
+# 新品只適用樂齡官網；數量以原單份／組計，不拆成包。
+NEW_ERP_PRODUCTS = {
+    "E01120024": {"品名": "【郭老師】膠原蟲草萃雞湯250g", "份數價格": 320, "庫別": 101},
+    "F1030004": {"品名": "捷捷樂齡食品-增強體力22餐樂齡粥組", "份數價格": 2027, "庫別": 101},
+    "F1030003": {"品名": "捷捷樂齡食品-年末團聚22餐樂齡粥組", "份數價格": 2027, "庫別": 101},
 }
 
 BLACKCAT_SENDER = {
@@ -93,6 +100,9 @@ class A1LeageConverter(BaseConverter):
             v.get("品號", "").strip(): v for v in self._product_map.values()
             if v.get("品號", "").strip()
         }
+        sku_map.update({
+            sku: {**product, "品號": sku} for sku, product in NEW_ERP_PRODUCTS.items()
+        })
 
         date_obj = datetime.today()
         order_date = date_obj.strftime("%Y%m%d")
@@ -119,6 +129,13 @@ class A1LeageConverter(BaseConverter):
 
             lookup_sku = SKU_ALIASES.get(raw_sku, raw_sku)
             product = sku_map.get(lookup_sku)
+            if not product:
+                candidates = [
+                    sku_map[old] for old in legacy_codes(lookup_sku)
+                    if old in sku_map and export_sku(old, raw_name) == lookup_sku
+                ]
+                if len(candidates) == 1:
+                    product = {**candidates[0], "品號": lookup_sku}
             if not product and lookup_sku in ORDER_PRICED_PRODUCTS:
                 product = {"品號": lookup_sku, "品名": ORDER_PRICED_PRODUCTS[lookup_sku]}
             if not product:
@@ -289,7 +306,8 @@ def _write_xlsx(base_dir: Path, source_type: str, date_obj: datetime,
             row["order_id"], row["rcv_name"], row["address"], row["rcv_phone"],
             row["invoice_no"], exported_sku, row["name"], row["qty"], row["price"],
             row["discount_offer"], row["discount_amount"], row["points"],
-            row["note"], None, None, row["invoice_date"], export_warehouse(exported_sku),
+            row["note"], None, None, row["invoice_date"],
+            NEW_ERP_PRODUCTS.get(exported_sku, {}).get("庫別") or export_warehouse(exported_sku),
         ])
     wb.save(path)
     return path
