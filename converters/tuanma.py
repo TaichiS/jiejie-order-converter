@@ -28,6 +28,9 @@ from converters.jjofficial import _write_xlsx
 _DATE_SLASH = re.compile(r'(\d{4})/(\d{2})/(\d{2})')
 _TW_PREFIX  = re.compile(r'^台灣\s*')
 _POSTAL     = re.compile(r'^\d{3,6}\s+')
+_GROUP_PRODUCTS = {
+    "F1010058": {"品號": "F1010058", "品名": "蘋果洋蔥水20包", "包數": 1, "組價": 1799},
+}
 
 
 def _normalize_address(addr) -> str:
@@ -89,6 +92,7 @@ class TuanmaConverter(BaseConverter):
             sku = row.get("品號", "")
             if sku and sku not in sku_map:
                 sku_map[sku] = row
+        sku_map.update(_GROUP_PRODUCTS)
 
         xlsx_files    = [f for f in input_files if f.suffix.lower() in (".xlsx", ".xls")]
         total_success = 0
@@ -182,6 +186,8 @@ class TuanmaConverter(BaseConverter):
                     price = float(get(row, "商品結帳價") or 0)
                 except (ValueError, TypeError):
                     price = 0.0
+                if "組價" in prod:
+                    price = prod["組價"]
 
                 prod_name = prod.get("品名") or re.sub(r'^(?:團購限定[AB]|團購)\|', '', raw_name).strip().replace('|', '-')
                 fjsh = get(row, "全家服務編號 / 7-11 店號")
